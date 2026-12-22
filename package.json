@@ -8,7 +8,6 @@
   "devDependencies": {
     "geist": "1.9.2",
     "opentype.js": "1.3.4",
-    "sharp": "0.35.5",
-    "simple-icons": "16.38.0"
+    "sharp": "0.35.5"
   }
 }
