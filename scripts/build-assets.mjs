@@ -106,7 +106,8 @@ async function badge(slug, label, theme) {
     theme,
     [
       `<clipPath id="tile"><rect x="${inset}" y="${inset}" width="20" height="20" rx="5"/></clipPath>`,
-      `<g clip-path="url(#tile)">${place(await source(`tiles/${slug}.svg`), inset, inset, 20)}</g>`,
+      // Shapes without a colour of their own are black, as in any SVG, and not the colour of the label.
+      `<g clip-path="url(#tile)" fill="#000">${place(await source(`tiles/${slug}.svg`), inset, inset, 20)}</g>`,
       `<rect x="${inset - 0.5}" y="${inset - 0.5}" width="21" height="21" rx="5.5" fill="none" stroke="currentColor" stroke-opacity="0.1"/>`,
       `<path d="${font.getPath(label, start, baseline, size).toPathData(2)}"/>`,
     ].join(""),
