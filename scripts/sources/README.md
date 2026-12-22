@@ -1,10 +1,9 @@
 # Sources
 
-- `tiles/` holds the portfolio's icon tiles, one 20×20 SVG for each tool.
+- `tiles/` holds the portfolio's icons, one 20×20 SVG for each tool.
 - LinkedIn uses its mark from [Devicon](https://github.com/devicons/devicon/tree/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons), and X uses its mark from [Simple Icons](https://github.com/simple-icons/simple-icons). The globe and the envelope come from [Lucide](https://lucide.dev/).
-- The Arden Code screenshots show its real interface with sample sessions.
 
-## Tiles
+## Icons
 
 Most marks come from Simple Icons, some of them cropped to the part that stays readable at this size.
 

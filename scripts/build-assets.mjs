@@ -1,32 +1,29 @@
-// Builds the README's stack, link buttons and screenshot to match the portfolio: a light and a dark copy of each.
-// The README pairs them with <picture>, so GitHub shows the copy that matches the reader's theme.
+// Builds the README's badges and link buttons: a light and a dark copy of each, on a transparent background. The README
+// pairs them with <picture>, so GitHub shows the copy that matches the reader's theme.
 //
-// Run `npm run assets`. It rebuilds everything in assets/ and the Stack section of README.md. To add a tool, put its
-// 20x20 tile in scripts/sources/tiles/ and its name in `stack` below.
+// Run `npm run assets`. It rebuilds everything in assets/ and the stack in README.md. To add a tool, put its 20x20 icon
+// in scripts/sources/tiles/ and its name in `stack` below.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import opentype from "opentype.js"
-import sharp from "sharp"
 
 const root = new URL("../", import.meta.url)
 const sources = new URL("scripts/sources/", root)
 const assets = new URL("assets/", root)
 
-// The portfolio's text colours and the edge around its screenshot.
+// The portfolio's text colours. Borders use them at low opacity, so they sit on GitHub's page colour in either theme.
 const themes = {
-  dark: { text: "#fafafa", quiet: "#a1a1a1", edge: "#292929" },
-  light: { text: "#0a0a0a", quiet: "#696969", edge: "#dbdbdb" },
+  dark: { text: "#fafafa", line: 0.14 },
+  light: { text: "#0a0a0a", line: 0.11 },
 }
 
 // Text is set in Geist and converted to outlines: an SVG shown through <img> cannot load fonts.
-const geist = (weight) =>
-  opentype.loadSync(new URL(`node_modules/geist/dist/fonts/geist-sans/Geist-${weight}.ttf`, root).pathname)
-const fonts = { regular: geist("Regular"), medium: geist("Medium") }
+const font = opentype.loadSync(new URL("node_modules/geist/dist/fonts/geist-sans/Geist-Medium.ttf", root).pathname)
 
-// The portfolio's groups, in its order. The tools used most are marked `true`.
+// The portfolio's stack. The tools used most come first.
 const stack = {
-  Languages: [
-    ["typescript", "TypeScript", true],
-    ["rust", "Rust", true],
+  languages: [
+    ["typescript", "TypeScript"],
+    ["rust", "Rust"],
     ["javascript", "JavaScript"],
     ["go", "Go"],
     ["python", "Python"],
@@ -39,19 +36,27 @@ const stack = {
     ["css", "CSS"],
     ["bash", "Bash"],
   ],
-  Frameworks: [
-    ["react", "React", true],
-    ["tauri", "Tauri", true],
-    ["laravel", "Laravel", true],
-    ["tailwindcss", "Tailwind CSS", true],
+  "frameworks & runtimes": [
+    ["react", "React"],
+    ["tauri", "Tauri"],
+    ["laravel", "Laravel"],
+    ["tailwindcss", "Tailwind CSS"],
     ["nextjs", "Next.js"],
     ["vue", "Vue"],
     ["angular", "Angular"],
     ["symfony", "Symfony"],
     ["electron", "Electron"],
     ["vite", "Vite"],
+    ["nodejs", "Node.js"],
+    ["bun", "Bun"],
+    ["deno", "Deno"],
   ],
-  "AI and editors": [
+  design: [
+    ["figma", "Figma"],
+    ["framer", "Framer"],
+    ["vectorcraft", "VectorCraft"],
+  ],
+  "ai & editors": [
     ["claude", "Claude"],
     ["codex", "Codex"],
     ["muse", "Muse"],
@@ -59,16 +64,6 @@ const stack = {
     ["t3-code", "T3 Code"],
     ["zed", "Zed"],
     ["jetbrains", "JetBrains"],
-  ],
-  Runtimes: [
-    ["nodejs", "Node.js"],
-    ["bun", "Bun"],
-    ["deno", "Deno"],
-  ],
-  Design: [
-    ["figma", "Figma"],
-    ["framer", "Framer"],
-    ["vectorcraft", "VectorCraft"],
   ],
 }
 
@@ -90,59 +85,40 @@ async function source(path) {
 const place = (drawing, x, y, size) =>
   drawing.trim().replace(/<svg[^>]*?(viewBox="[^"]+")[^>]*>/, `<svg x="${x}" y="${y}" width="${size}" height="${size}" $1>`)
 
-const svg = (width, height, label, attributes, inner) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}"${attributes}><title>${label}</title>${inner}</svg>\n`
+const svg = (width, height, label, theme, inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" color="${theme.text}" fill="${theme.text}"><title>${label}</title><rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="8.5" fill="none" stroke="currentColor" stroke-opacity="${theme.line}"/>${inner}</svg>\n`
 
-// A tile and its name, as in the portfolio's stack. All are equally wide, so they line up in columns however many fit
-// on a row.
-const cell = { width: 132, height: 32 }
+// A 20px icon with the same 5px around it on three sides, and a 13px label. The ring keeps white and black icons
+// visible on the page.
+const badgeHeight = 30
 
-async function tool([slug, label, main], theme) {
-  const x = 1
-  const y = (cell.height - 20) / 2
-  const size = 14
-  const font = main ? fonts.medium : fonts.regular
-  // Centre the capitals on the tile's middle.
-  const baseline = cell.height / 2 + ((font.tables.os2.sCapHeight / font.unitsPerEm) * size) / 2
+async function badge(slug, label, theme) {
+  const inset = 5
+  const start = inset + 20 + 7
+  const size = 13
+  const width = Math.ceil(start + font.getAdvanceWidth(label, size) + 9)
+  // Centre the capitals on the badge's middle.
+  const baseline = badgeHeight / 2 + ((font.tables.os2.sCapHeight / font.unitsPerEm) * size) / 2
   return svg(
-    cell.width,
-    cell.height,
+    width,
+    badgeHeight,
     label,
-    "",
+    theme,
     [
-      `<clipPath id="tile"><rect x="${x}" y="${y}" width="20" height="20" rx="5.4"/></clipPath>`,
-      `<g clip-path="url(#tile)">${place(await source(`tiles/${slug}.svg`), x, y, 20)}</g>`,
-      `<rect x="${x - 0.5}" y="${y - 0.5}" width="21" height="21" rx="5.9" fill="none" stroke="${theme.text}" stroke-opacity="0.1"/>`,
-      `<path fill="${main ? theme.text : theme.quiet}" d="${font.getPath(label, x + 28, baseline, size).toPathData(2)}"/>`,
+      `<clipPath id="tile"><rect x="${inset}" y="${inset}" width="20" height="20" rx="5"/></clipPath>`,
+      `<g clip-path="url(#tile)">${place(await source(`tiles/${slug}.svg`), inset, inset, 20)}</g>`,
+      `<rect x="${inset - 0.5}" y="${inset - 0.5}" width="21" height="21" rx="5.5" fill="none" stroke="currentColor" stroke-opacity="0.1"/>`,
+      `<path d="${font.getPath(label, start, baseline, size).toPathData(2)}"/>`,
     ].join(""),
   )
 }
 
-// The portfolio's icon links: an 18px icon in a 32px tall target.
-const button = (label, drawing, theme) =>
-  svg(32, 32, label, ` color="${theme.text}" fill="${theme.text}"`, place(drawing, 0, 7, 18))
-
-// Rounds the screenshot's corners and draws its edge, as the portfolio does with CSS.
-async function screenshot(name, theme) {
-  const image = sharp(new URL(`arden-code-${name}.webp`, sources).pathname)
-  const { width, height } = await image.metadata()
-  const shape = (attributes) =>
-    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect ${attributes}/></svg>`)
-  return image
-    .ensureAlpha()
-    .composite([
-      { input: shape(`x="1.5" y="1.5" width="${width - 3}" height="${height - 3}" rx="50" fill="none" stroke="${theme.edge}" stroke-width="3"`) },
-      { input: shape(`width="${width}" height="${height}" rx="52"`), blend: "dest-in" },
-    ])
-    .webp({ nearLossless: true, quality: 60, effort: 6 })
-    .toBuffer()
-}
+const button = (label, drawing, theme) => svg(32, 32, label, theme, place(drawing, 8, 8, 16))
 
 const files = new Map()
 for (const [name, theme] of Object.entries(themes)) {
-  for (const entry of Object.values(stack).flat()) files.set(`stack/${name}/${entry[0]}.svg`, await tool(entry, theme))
+  for (const [slug, label] of Object.values(stack).flat()) files.set(`badges/${name}/${slug}.svg`, await badge(slug, label, theme))
   for (const [slug, label, drawing] of buttons) files.set(`buttons/${name}/${slug}.svg`, button(label, drawing, theme))
-  files.set(`arden-code/${name}.webp`, await screenshot(name, theme))
 }
 
 await rm(assets, { recursive: true, force: true })
@@ -153,9 +129,9 @@ for (const [path, content] of files) {
 }
 
 const picture = ([slug, label]) =>
-  `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack/dark/${slug}.svg"><img src="assets/stack/light/${slug}.svg" alt="${label}" height="${cell.height}"></picture>`
+  `<picture><source media="(prefers-color-scheme: dark)" srcset="assets/badges/dark/${slug}.svg"><img src="assets/badges/light/${slug}.svg" alt="${label}" height="${badgeHeight}"></picture>`
 const section = Object.entries(stack)
-  .map(([title, tools]) => `###### ${title}\n\n${tools.map(picture).join("\n")}`)
+  .map(([title, tools]) => `###### <samp>${title}</samp>\n\n${tools.map(picture).join("\n")}`)
   .join("\n\n")
 const readme = new URL("README.md", root)
 const page = await readFile(readme, "utf8")
